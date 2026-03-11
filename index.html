@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Eisenhower Decision Matrix</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* ══════════════════════════════════
+       LIGHT THEME (default)
+    ══════════════════════════════════ */
+    [data-theme="light"] {
+      --bg:             #ededea;
+      --surface:        #e3e3df;
+      --ink:            #111;
+      --ink-muted:      #777;
+      --ink-faint:      #aaa;
+      --line:           #d8d8d4;
+      --do-bg:          #52c978;
+      --decide-bg:      #30c4d4;
+      --delegate-bg:    #e84848;
+      --delete-bg:      #a0a0a0;
+      --delete-text:    #c0392b;
+      --theme-btn-bg:   rgba(0,0,0,0.07);
+      --theme-btn-bdr:  rgba(0,0,0,0.12);
+      --theme-btn-fg:   #555;
+      --shadow:         rgba(0,0,0,0.12);
+      --glow-a:         rgba(82,201,120,0.08);
+      --glow-b:         rgba(48,196,212,0.07);
+    }
+
+    /* ══════════════════════════════════
+       DARK THEME
+    ══════════════════════════════════ */
+    [data-theme="dark"] {
+      --bg:             #141416;
+      --surface:        #1e1e21;
+      --ink:            #f0f0ec;
+      --ink-muted:      #888;
+      --ink-faint:      #555;
+      --line:           #2e2e32;
+      --do-bg:          #1f7a44;
+      --decide-bg:      #166870;
+      --delegate-bg:    #8c1f1f;
+      --delete-bg:      #3a3a3a;
+      --delete-text:    #e05a4e;
+      --theme-btn-bg:   rgba(255,255,255,0.07);
+      --theme-btn-bdr:  rgba(255,255,255,0.12);
+      --theme-btn-fg:   #aaa;
+      --shadow:         rgba(0,0,0,0.5);
+      --glow-a:         rgba(31,122,68,0.12);
+      --glow-b:         rgba(22,104,112,0.10);
+    }
+
+    /* ══════════════════════════════════
+       BASE
+    ══════════════════════════════════ */
+    html, body {
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'DM Sans', sans-serif;
+      transition: background 0.4s ease, color 0.4s ease;
+    }
+
+    body {
+      padding: 32px 24px 60px;
+      background-image:
+        radial-gradient(ellipse at 5% 95%, var(--glow-a) 0%, transparent 45%),
+        radial-gradient(ellipse at 95% 5%, var(--glow-b) 0%, transparent 45%);
+    }
+
+    /* ══════════════════════════════════
+       THEME TOGGLE BUTTON
+    ══════════════════════════════════ */
+    #themeBtn {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--theme-btn-bg);
+      border: 1px solid var(--theme-btn-bdr);
+      border-radius: 99px;
+      padding: 7px 14px 7px 10px;
+      cursor: pointer;
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--theme-btn-fg);
+      backdrop-filter: blur(8px);
+      transition: background 0.25s, border-color 0.25s, color 0.25s, transform 0.15s, box-shadow 0.2s;
+      box-shadow: 0 2px 12px var(--shadow);
+    }
+    #themeBtn:hover {
+      transform: scale(1.05);
+      box-shadow: 0 4px 20px var(--shadow);
+    }
+    #themeBtn:active { transform: scale(0.97); }
+
+    /* Sun / Moon icon */
+    .theme-icon {
+      width: 18px; height: 18px;
+      position: relative; flex-shrink: 0;
+    }
+    .theme-icon svg {
+      position: absolute; inset: 0;
+      transition: opacity 0.3s, transform 0.4s;
+    }
+    .icon-sun  { opacity: 1; transform: rotate(0deg) scale(1); }
+    .icon-moon { opacity: 0; transform: rotate(-90deg) scale(0.6); }
+
+    [data-theme="dark"] .icon-sun  { opacity: 0; transform: rotate(90deg) scale(0.6); }
+    [data-theme="dark"] .icon-moon { opacity: 1; transform: rotate(0deg) scale(1); }
+
+    #themeLabel::after { content: attr(data-label); }
+
+    /* ══════════════════════════════════
+       HEADER
+    ══════════════════════════════════ */
+    header {
+      text-align: center;
+      margin-bottom: 32px;
+      animation: fadeDown 0.6s ease both;
+    }
+
+    .eyebrow {
+      font-family: 'DM Mono', monospace;
+      font-size: 9px; letter-spacing: 0.4em; text-transform: uppercase;
+      color: var(--ink-faint); margin-bottom: 10px;
+    }
+
+    /* Title: starts invisible, fades in after scramble finishes */
+    #scrambleTitle {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(42px, 6.5vw, 88px);
+      letter-spacing: 0.05em; line-height: 1;
+      color: var(--ink);
+      display: block;
+      opacity: 0;
+      transition: color 0.4s ease;
+      animation: titleFadeIn 1.2s 0.1s ease forwards;
+    }
+
+    @keyframes titleFadeIn {
+      0%   { opacity: 0; transform: translateY(10px) scale(0.97); }
+      60%  { opacity: 1; transform: translateY(-2px) scale(1.005); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .tagline {
+      font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase;
+      color: var(--ink-faint); margin-top: 8px;
+      transition: color 0.4s;
+    }
+
+    /* ══════════════════════════════════
+       OUTER LAYOUT
+    ══════════════════════════════════ */
+    .outer {
+      max-width: 980px; margin: 0 auto;
+    }
+
+    .matrix-col { display: flex; flex-direction: column; }
+
+    /* Shared axis label style — identical for both row & col headers */
+    .axis-lbl {
+      font-family: 'Bebas Neue', sans-serif; font-size: 17px; letter-spacing: 0.12em;
+      color: var(--ink-muted); text-align: center; transition: color 0.4s;
+    }
+
+    /* Top row: blank corner + Urgent + Not Urgent */
+    .col-hdrs {
+      display: grid; grid-template-columns: 110px 1fr 1fr; gap: 12px; margin-bottom: 6px; padding: 0 1px;
+    }
+    .col-hdr-spacer { /* empty top-left corner */ }
+
+    /* Each data row: row-label + two quads */
+    .matrix-row {
+      display: grid; grid-template-columns: 110px 1fr 1fr; gap: 12px; margin-bottom: 12px;
+    }
+    .matrix-row:last-child { margin-bottom: 0; }
+
+    /* Row label cell — vertically centred */
+    .row-hdr {
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    /* ══════════════════════════════════
+       QUADS
+    ══════════════════════════════════ */
+    .quad {
+      border-radius: 18px; padding: 24px 20px 18px; min-height: 280px;
+      position: relative; display: flex; flex-direction: column;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.4s ease;
+      overflow: hidden;
+    }
+    .quad:hover { transform: translateY(-4px); box-shadow: 0 16px 40px var(--shadow); }
+
+    .qdo       { background: var(--do-bg);       animation: fadeUp 0.5s 0.15s ease both; }
+    .qdecide   { background: var(--decide-bg);   animation: fadeUp 0.5s 0.25s ease both; }
+    .qdelegate { background: var(--delegate-bg); animation: fadeUp 0.5s 0.35s ease both; }
+    .qdelete   { background: var(--delete-bg);   animation: fadeUp 0.5s 0.45s ease both; }
+
+    /* Subtle noise overlay on each card */
+    .quad::before {
+      content: '';
+      position: absolute; inset: 0; border-radius: 18px;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none; opacity: 0.35;
+    }
+
+    .action-word {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(38px, 4.5vw, 58px);
+      letter-spacing: 0.07em; line-height: 1; color: #fff;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.2); margin-bottom: 3px;
+      position: relative;
+    }
+
+    .action-sub {
+      font-size: 12px; font-style: italic; font-weight: 300;
+      color: rgba(255,255,255,0.8); margin-bottom: 14px; position: relative;
+    }
+
+    .qdivider {
+      width: 100%; height: 1px; background: rgba(255,255,255,0.22); margin-bottom: 10px;
+      position: relative;
+    }
+
+    /* ══════════════════════════════════
+       TASK LIST
+    ══════════════════════════════════ */
+    .task-list {
+      list-style: none; flex: 1; display: flex; flex-direction: column; gap: 5px;
+      margin-bottom: 10px; overflow-y: auto; max-height: 140px; position: relative;
+    }
+    .task-list::-webkit-scrollbar { width: 3px; }
+    .task-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.25); border-radius: 99px; }
+
+    .task-item {
+      display: flex; align-items: center; gap: 8px;
+      padding: 5px 8px; border-radius: 8px;
+      background: rgba(255,255,255,0.16);
+      border: 1px solid rgba(255,255,255,0.18);
+      animation: taskIn 0.2s ease both;
+    }
+    @keyframes taskIn { from { opacity:0; transform:translateY(-4px); } to { opacity:1; transform:none; } }
+
+    .task-check {
+      flex-shrink: 0; width: 15px; height: 15px; border-radius: 4px;
+      border: 2px solid rgba(255,255,255,0.6); background: transparent;
+      cursor: pointer; appearance: none; -webkit-appearance: none; position: relative;
+      transition: background 0.12s;
+    }
+    .task-check:checked { background: rgba(255,255,255,0.88); }
+    .task-check:checked::after {
+      content: ''; position: absolute; left: 2px; top: 0;
+      width: 7px; height: 4px;
+      border-left: 2px solid #333; border-bottom: 2px solid #333;
+      transform: rotate(-45deg);
+    }
+
+    .task-label {
+      font-size: 11.5px; font-weight: 500; line-height: 1.35; flex: 1;
+      color: #fff; word-break: break-word; cursor: pointer; transition: opacity 0.2s;
+    }
+    .task-item.done .task-label { text-decoration: line-through; opacity: 0.4; }
+
+    .task-del {
+      flex-shrink: 0; background: none; border: none; cursor: pointer;
+      opacity: 0; color: rgba(255,255,255,0.6); font-size: 16px; line-height: 1;
+      padding: 0 2px; transition: opacity 0.12s, color 0.12s;
+    }
+    .task-item:hover .task-del { opacity: 1; }
+    .task-del:hover { color: #fff; }
+
+    /* ══════════════════════════════════
+       ADD ROW
+    ══════════════════════════════════ */
+    .add-row { display: flex; gap: 6px; margin-top: auto; position: relative; }
+
+    .add-input {
+      flex: 1; background: rgba(255,255,255,0.18);
+      border: 1.5px solid rgba(255,255,255,0.28);
+      border-radius: 8px; padding: 7px 10px; font-family: 'DM Sans', sans-serif;
+      font-size: 12px; color: #fff; outline: none;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .add-input::placeholder { color: rgba(255,255,255,0.45); }
+    .add-input:focus { background: rgba(255,255,255,0.28); border-color: rgba(255,255,255,0.5); }
+
+    .qdelete .add-input       { color: var(--delete-text); }
+    .qdelete .add-input::placeholder { color: rgba(192,57,43,0.5); }
+    .qdelete .add-input:focus { border-color: rgba(192,57,43,0.4); }
+
+    .add-btn {
+      background: rgba(255,255,255,0.2); border: 1.5px solid rgba(255,255,255,0.3);
+      border-radius: 8px; width: 32px; height: 32px; font-size: 20px; font-weight: 300;
+      cursor: pointer; color: #fff; display: flex; align-items: center; justify-content: center;
+      transition: background 0.12s;
+    }
+    .add-btn:hover { background: rgba(255,255,255,0.36); }
+
+    /* ══════════════════════════════════
+       AXIS LABELS (bottom urgency row)
+    ══════════════════════════════════ */
+    .bottom-labels {
+      display: grid; grid-template-columns: 110px 1fr 1fr; gap: 12px;
+      margin-top: 7px; padding: 0 1px;
+    }
+    .row-lbl {
+      font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: 0.2em;
+      text-transform: uppercase; color: var(--ink-faint); text-align: center; transition: color 0.4s;
+    }
+
+    /* ══════════════════════════════════
+       QUOTE & FOOTER
+    ══════════════════════════════════ */
+    .quote-wrap {
+      max-width: 980px; margin: 40px auto 0; text-align: center;
+      animation: fadeUp 0.7s 0.65s ease both; opacity: 0; animation-fill-mode: forwards;
+    }
+    blockquote {
+      font-style: italic; font-size: clamp(13px, 1.7vw, 16px);
+      color: var(--ink-muted); font-weight: 300; line-height: 1.7; margin-bottom: 6px;
+      transition: color 0.4s;
+    }
+    cite {
+      font-family: 'DM Mono', monospace; font-size: 9px;
+      letter-spacing: 0.22em; text-transform: uppercase; color: var(--ink-faint); transition: color 0.4s;
+    }
+
+    hr { border: none; border-top: 1px solid var(--line); max-width: 980px; margin: 30px auto 12px; transition: border-color 0.4s; }
+    .footer {
+      text-align: center; font-family: 'DM Mono', monospace; font-size: 9px;
+      letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink-faint); transition: color 0.4s;
+    }
+
+    /* ══════════════════════════════════
+       ANIMATIONS
+    ══════════════════════════════════ */
+    @keyframes fadeDown { from { opacity:0; transform:translateY(-14px); } to { opacity:1; transform:none; } }
+    @keyframes fadeUp   { from { opacity:0; transform:translateY(12px); }  to { opacity:1; transform:none; } }
+
+    /* ══════════════════════════════════
+       RESPONSIVE
+    ══════════════════════════════════ */
+    @media (max-width: 580px) {
+      .col-hdrs, .bottom-labels { grid-template-columns: 1fr 1fr; }
+      .col-hdr-spacer { display: none; }
+      .matrix-row { grid-template-columns: 1fr 1fr; }
+      .row-hdr { display: none; }
+      .quad { min-height: auto; }
+      #themeBtn { top: 12px; right: 12px; padding: 6px 10px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── THEME TOGGLE ── -->
+<button id="themeBtn" onclick="toggleTheme()" aria-label="Toggle theme">
+  <span class="theme-icon">
+    <!-- Sun -->
+    <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22"/>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+      <line x1="2" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22" y2="12"/>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+    </svg>
+    <!-- Moon -->
+    <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+    </svg>
+  </span>
+  <span id="themeLabel" data-label="Dark Mode"></span>
+</button>
+
+<!-- ── HEADER ── -->
+<header>
+  <p class="eyebrow">Time Management Framework</p>
+  <span id="scrambleTitle"></span>
+  <p class="tagline">Decide what matters. Act accordingly.</p>
+</header>
+
+<!-- ── MATRIX ── -->
+<div class="outer">
+  <div class="matrix-col">
+
+    <!-- Column headers: blank corner + Urgent + Not Urgent -->
+    <div class="col-hdrs">
+      <div class="col-hdr-spacer"></div>
+      <div class="axis-lbl" style="text-align:center;">Urgent</div>
+      <div class="axis-lbl" style="text-align:center;">Not Urgent</div>
+    </div>
+
+    <!-- ROW 1: Important -->
+    <div class="matrix-row">
+      <div class="row-hdr">
+        <span class="axis-lbl">Important</span>
+      </div>
+
+      <!-- DO -->
+      <div class="quad qdo" data-q="qdo">
+        <div class="action-word">DO</div>
+        <div class="action-sub">Do it now.</div>
+        <div class="qdivider"></div>
+        <ul class="task-list" id="tasks-qdo"></ul>
+        <div class="add-row">
+          <input class="add-input" type="text" placeholder="Add a task…" data-q="qdo" />
+          <button class="add-btn" data-q="qdo">+</button>
+        </div>
+      </div>
+
+      <!-- DECIDE -->
+      <div class="quad qdecide" data-q="qdecide">
+        <div class="action-word">DECIDE</div>
+        <div class="action-sub">Schedule a time to do it.</div>
+        <div class="qdivider"></div>
+        <ul class="task-list" id="tasks-qdecide"></ul>
+        <div class="add-row">
+          <input class="add-input" type="text" placeholder="Add a task…" data-q="qdecide" />
+          <button class="add-btn" data-q="qdecide">+</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ROW 2: Not Important -->
+    <div class="matrix-row">
+      <div class="row-hdr">
+        <span class="axis-lbl">Not Important</span>
+      </div>
+
+      <!-- DELEGATE -->
+      <div class="quad qdelegate" data-q="qdelegate">
+        <div class="action-word">DELEGATE</div>
+        <div class="action-sub">Who can do it for you?</div>
+        <div class="qdivider"></div>
+        <ul class="task-list" id="tasks-qdelegate"></ul>
+        <div class="add-row">
+          <input class="add-input" type="text" placeholder="Add a task…" data-q="qdelegate" />
+          <button class="add-btn" data-q="qdelegate">+</button>
+        </div>
+      </div>
+
+      <!-- DELETE -->
+      <div class="quad qdelete" data-q="qdelete">
+        <div class="action-word">DELETE</div>
+        <div class="action-sub">Eliminate it.</div>
+        <div class="qdivider"></div>
+        <ul class="task-list" id="tasks-qdelete"></ul>
+        <div class="add-row">
+          <input class="add-input" type="text" placeholder="Add a task…" data-q="qdelete" />
+          <button class="add-btn" data-q="qdelete">+</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom micro-labels -->
+    <div class="bottom-labels">
+      <div></div>
+    </div>
+
+  </div>
+</div>
+<hr />
+
+<script>
+  // ══════════════════════════════════
+  // THEME TOGGLE
+  // ══════════════════════════════════
+  const html = document.documentElement;
+  const lbl  = document.getElementById('themeLabel');
+
+  function toggleTheme() {
+    const isDark = html.getAttribute('data-theme') === 'dark';
+    html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+    lbl.setAttribute('data-label', isDark ? 'Dark Mode' : 'Light Mode');
+  }
+
+  // ══════════════════════════════════
+  // SCRAMBLE TITLE  →  then fade in
+  // ══════════════════════════════════
+  const CHARS = "_!X$0-+*#@%?";
+  const TARGET = "THE EISENHOWER MATRIX";
+  const el = document.getElementById('scrambleTitle');
+  let frame = 0;
+  const totalFrames = TARGET.length * 4;
+
+  // Override the CSS fade-in: keep hidden until scramble starts
+  el.style.animationPlayState = 'running';
+
+  function scramble() {
+    let out = '';
+    const rev = Math.floor(frame / 4);
+    for (let i = 0; i < TARGET.length; i++) {
+      if (i < rev) out += TARGET[i];
+      else if (i === rev) out += CHARS[Math.floor(Math.random() * CHARS.length)];
+      else out += TARGET[i] === ' ' ? '\u00A0' : CHARS[Math.floor(Math.random() * CHARS.length)];
+    }
+    el.textContent = out;
+    frame++;
+    if (frame <= totalFrames) requestAnimationFrame(scramble);
+    else el.textContent = TARGET;
+  }
+  setTimeout(scramble, 120);
+
+  // ══════════════════════════════════
+  // TASK SYSTEM
+  // ══════════════════════════════════
+  const storage = { qdo: [], qdecide: [], qdelegate: [], qdelete: [] };
+
+  function createTaskEl(q, id, text, done) {
+    const li  = document.createElement('li');
+    li.className = 'task-item' + (done ? ' done' : '');
+
+    const cb = document.createElement('input');
+    cb.type = 'checkbox'; cb.className = 'task-check'; cb.checked = done;
+
+    const lbl2 = document.createElement('label');
+    lbl2.className = 'task-label'; lbl2.textContent = text;
+    if (q === 'qdelete') lbl2.style.color = 'var(--delete-text)';
+
+    const del = document.createElement('button');
+    del.className = 'task-del'; del.innerHTML = '&times;'; del.title = 'Remove';
+
+    cb.addEventListener('change', () => {
+      li.classList.toggle('done', cb.checked);
+      const t = storage[q].find(x => x.id === id);
+      if (t) t.done = cb.checked;
+    });
+
+    del.addEventListener('click', () => {
+      li.style.transition = 'opacity 0.15s, transform 0.15s';
+      li.style.opacity = '0'; li.style.transform = 'scale(0.94)';
+      setTimeout(() => { li.remove(); storage[q] = storage[q].filter(x => x.id !== id); }, 160);
+    });
+
+    li.append(cb, lbl2, del);
+    return li;
+  }
+
+  function addTask(q, text) {
+    if (!text.trim()) return;
+    const id = Date.now() + Math.random();
+    storage[q].push({ id, text: text.trim(), done: false });
+    document.getElementById('tasks-' + q).appendChild(createTaskEl(q, id, text.trim(), false));
+  }
+
+  document.querySelectorAll('.add-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const q = btn.dataset.q, input = btn.previousElementSibling;
+      addTask(q, input.value); input.value = ''; input.focus();
+    });
+  });
+
+  document.querySelectorAll('.add-input').forEach(input => {
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { addTask(input.dataset.q, input.value); input.value = ''; }
+    });
+  });
+
+  // Seed tasks
+  const seeds = {
+    qdo:       ['Respond to urgent client email', 'Fix critical production bug'],
+    qdecide:   ['Plan Q3 strategy', 'Complete professional course'],
+    qdelegate: ['Attend weekly status call', 'Reply to non-critical messages'],
+    qdelete:   ['Scroll through social media', 'Reorganise desktop icons'],
+  };
+  Object.entries(seeds).forEach(([q, tasks]) => tasks.forEach(t => addTask(q, t)));
+</script>
+
+</body>
+</html>
